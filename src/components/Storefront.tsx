@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye } from 'lucide-react';
 import { GenderCategory, Product, ProductSize, ShippingConfig } from '../types/store';
 import { formatARS } from '../data/initialData';
@@ -31,72 +31,141 @@ export const Storefront: React.FC<StorefrontProps> = ({
   onAddToCart,
   onGoToAdmin,
 }) => {
-  const [scrollY, setScrollY] = useState(0);
-  const [heroMouse, setHeroMouse] = useState({ x: 0, y: 0 });
   const [genderFilter, setGenderFilter] = useState<'Todos' | GenderCategory>('Todos');
   const [cardColorSelection, setCardColorSelection] = useState<Record<string, number>>({});
-  const [cardTilt, setCardTilt] = useState<
-    Record<string, { rx: number; ry: number; mx: number; my: number }>
-  >({});
+
+  // Zero-re-render 60FPS DOM refs for Hero scroll & mouse choreography
+  const heroCardRef = useRef<HTMLDivElement | null>(null);
+  const heroBgRef = useRef<HTMLDivElement | null>(null);
+  const heroDimRef = useRef<HTMLDivElement | null>(null);
+  const heroCrestRef = useRef<HTMLDivElement | null>(null);
+  const heroCopyRef = useRef<HTMLDivElement | null>(null);
+  const heroLeftSplitRef = useRef<HTMLSpanElement | null>(null);
+  const heroRightSplitRef = useRef<HTMLSpanElement | null>(null);
+  const heroCueRef = useRef<HTMLDivElement | null>(null);
+  const heroMouseRef = useRef({ x: 0, y: 0 });
+  const introRevealedRef = useRef(introRevealed);
+  introRevealedRef.current = introRevealed;
 
   const catalogReveal = useScrollReveal(0.08);
 
   useEffect(() => {
-    const onScroll = () => setScrollY(window.scrollY);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    let rafId = 0;
+    const applyHeroFrame = () => {
+      rafId = 0;
+      const sy = window.scrollY;
+      // Skip DOM math once scrolled far past the Hero cover
+      if (sy > 1100) return;
+
+      const p = Math.min(1, Math.max(0, sy / 680));
+      const scale = 1 + p * 0.14;
+      const recedeScale = 1 - p * 0.08;
+      const dim = p * 0.68;
+      const radius = Math.round(p * 28);
+      const parallaxY = p * 95;
+      const leftX = -p * 85;
+      const rightX = p * 85;
+      const textOp = Math.max(0, 1 - p * 1.45);
+      const textLift = -p * 42;
+      const cueOp = Math.max(0, 1 - p * 3);
+
+      if (heroCardRef.current) {
+        heroCardRef.current.style.transform = `scale(${recedeScale.toFixed(4)})`;
+        heroCardRef.current.style.borderRadius = `${radius}px`;
+      }
+      if (heroBgRef.current) {
+        const bgScale = introRevealedRef.current ? scale + 0.03 : 1.16;
+        heroBgRef.current.style.transform = `translate3d(${heroMouseRef.current.x.toFixed(1)}px, ${(
+          parallaxY + heroMouseRef.current.y
+        ).toFixed(1)}px, 0) scale(${bgScale.toFixed(4)})`;
+      }
+      if (heroDimRef.current) {
+        heroDimRef.current.style.opacity = dim.toFixed(3);
+      }
+      if (heroCrestRef.current) {
+        heroCrestRef.current.style.opacity = textOp.toFixed(3);
+      }
+      if (heroCopyRef.current) {
+        heroCopyRef.current.style.opacity = textOp.toFixed(3);
+        heroCopyRef.current.style.transform = `translate3d(0, ${textLift.toFixed(1)}px, 0)`;
+      }
+      if (heroLeftSplitRef.current) {
+        heroLeftSplitRef.current.style.transform = `translate3d(${leftX.toFixed(1)}px, 0, 0)`;
+      }
+      if (heroRightSplitRef.current) {
+        heroRightSplitRef.current.style.transform = `translate3d(${rightX.toFixed(1)}px, 0, 0)`;
+      }
+      if (heroCueRef.current) {
+        heroCueRef.current.style.opacity = cueOp.toFixed(3);
+      }
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(applyHeroFrame);
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    applyHeroFrame();
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [introRevealed]);
 
   const filteredCatalog = products.filter(
     (p) => genderFilter === 'Todos' || p.category === genderFilter
   );
 
-  // Kinetic Hero Scroll Splits + Page-Turn Recede Choreography
-  const heroProgress = Math.min(1, scrollY / 680);
-  const heroScale = 1 + heroProgress * 0.14;
-  const heroRecedeScale = 1 - heroProgress * 0.08;
-  const heroDimOpacity = heroProgress * 0.68;
-  const heroBlur = heroProgress * 3.5;
-  const heroRadius = Math.round(heroProgress * 28);
-  const heroParallaxY = heroProgress * 95;
-  const leftSplitX = -heroProgress * 85;
-  const rightSplitX = heroProgress * 85;
-  const heroTextOpacity = Math.max(0, 1 - heroProgress * 1.45);
-  const heroTextLift = -heroProgress * 42;
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    heroMouseRef.current = {
+      x: ((e.clientX - r.left) / r.width - 0.5) * -14,
+      y: ((e.clientY - r.top) / r.height - 0.5) * -10,
+    };
+    if (heroBgRef.current) {
+      const p = Math.min(1, Math.max(0, window.scrollY / 680));
+      const bgScale = introRevealedRef.current ? 1 + p * 0.14 + 0.03 : 1.16;
+      heroBgRef.current.style.transform = `translate3d(${heroMouseRef.current.x.toFixed(1)}px, ${(
+        p * 95 +
+        heroMouseRef.current.y
+      ).toFixed(1)}px, 0) scale(${bgScale.toFixed(4)})`;
+    }
+  };
+
+  const handleHeroMouseLeave = () => {
+    heroMouseRef.current = { x: 0, y: 0 };
+    if (heroBgRef.current) {
+      const p = Math.min(1, Math.max(0, window.scrollY / 680));
+      const bgScale = introRevealedRef.current ? 1 + p * 0.14 + 0.03 : 1.16;
+      heroBgRef.current.style.transform = `translate3d(0px, ${(p * 95).toFixed(1)}px, 0) scale(${bgScale.toFixed(4)})`;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[var(--bg-primary)] transition-colors duration-300">
-      {/* 1. STICKY PINNED MONUMENTAL HERO COVER (Recedes in depth as Page 2 glides over it!) */}
+      {/* 1. STICKY PINNED MONUMENTAL HERO COVER (GPU-only 60FPS recede as Page 2 glides over it!) */}
       <section
-        onMouseMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const nx = (e.clientX - r.left) / r.width - 0.5;
-          const ny = (e.clientY - r.top) / r.height - 0.5;
-          setHeroMouse({ x: nx * -14, y: ny * -10 });
-        }}
-        onMouseLeave={() => setHeroMouse({ x: 0, y: 0 })}
+        onMouseMove={handleHeroMouseMove}
+        onMouseLeave={handleHeroMouseLeave}
         className="sticky top-16 z-10 h-[calc(100vh-4rem)] overflow-hidden bg-[#040508]"
       >
         <div
+          ref={heroCardRef}
           className="relative isolate flex h-full w-full flex-col justify-between overflow-hidden bg-[#040508] will-change-transform"
-          style={{
-            transform: `scale(${heroRecedeScale})`,
-            borderRadius: `${heroRadius}px`,
-            filter: heroBlur > 0.1 ? `blur(${heroBlur.toFixed(2)}px)` : 'none',
-          }}
         >
           {/* Multi-depth Parallax Campaign Backdrop + Subtle Mouse Depth */}
           <div
-            className="absolute inset-0 -z-20 transition-transform duration-700 ease-out will-change-transform"
+            ref={heroBgRef}
+            className="absolute inset-0 -z-20 transition-transform duration-500 ease-out will-change-transform"
             style={{
-              transform: `translate3d(${heroMouse.x}px, ${heroParallaxY + heroMouse.y}px, 0) scale(${
-                introRevealed ? heroScale + 0.03 : 1.16
-              })`,
+              transform: `translate3d(0px, 0px, 0) scale(${introRevealed ? 1.03 : 1.16})`,
             }}
           >
             <img
               src="/images/hero-campaign.jpg"
               alt="Campaña DTX Performance"
+              decoding="async"
+              fetchPriority="high"
               className="h-full w-full object-cover object-[center_16%] opacity-90"
             />
             <div className="absolute inset-0 bg-gradient-to-b from-[#040508]/65 via-[#040508]/18 to-[#040508]" />
@@ -111,16 +180,14 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
           {/* Progressive Cinema Dimmer as Page 2 rises over the cover */}
           <div
+            ref={heroDimRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-20 bg-[#040508]"
-            style={{ opacity: heroDimOpacity }}
+            className="pointer-events-none absolute inset-0 z-20 bg-[#040508] will-change-[opacity]"
+            style={{ opacity: 0 }}
           />
 
           {/* Top Centered Emblem Crest */}
-          <div
-            className="relative z-10 flex justify-center pt-8 sm:pt-10"
-            style={{ opacity: heroTextOpacity }}
-          >
+          <div ref={heroCrestRef} className="relative z-10 flex justify-center pt-8 sm:pt-10">
             <img
               src="/images/dtx-logo.png"
               alt="DTX"
@@ -130,24 +197,21 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
           {/* Center-Lower Monumental Typography & Actions */}
           <div
-            className="relative z-10 mx-auto mt-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 text-center sm:px-8 sm:pb-24"
-            style={{
-              opacity: heroTextOpacity,
-              transform: `translate3d(0, ${heroTextLift}px, 0)`,
-            }}
+            ref={heroCopyRef}
+            className="relative z-10 mx-auto mt-auto flex w-full max-w-6xl flex-col items-center px-5 pb-20 text-center will-change-transform sm:px-8 sm:pb-24"
           >
             <div className="animate-hero-enter flex flex-col items-center">
               <h1 className="font-display text-[3.2rem] leading-[0.88] font-bold tracking-[-0.03em] uppercase sm:text-7xl md:text-[5.75rem] lg:text-[7rem]">
                 <span
+                  ref={heroLeftSplitRef}
                   className="dtx-chrome-text inline-block drop-shadow-[0_12px_34px_rgba(0,0,0,0.75)] will-change-transform"
-                  style={{ transform: `translate3d(${leftSplitX}px, 0, 0)` }}
                 >
                   ELÉVATE
                 </span>
                 <br />
                 <span
+                  ref={heroRightSplitRef}
                   className="inline-block drop-shadow-[0_12px_34px_rgba(0,0,0,0.75)] will-change-transform"
-                  style={{ transform: `translate3d(${rightSplitX}px, 0, 0)` }}
                 >
                   <span className="text-white">POR </span>
                   <span className="text-[#1BB3F5]">ENCIMA</span>
@@ -178,8 +242,8 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
           {/* Minimal Editorial Corner Framing + Center Scroll Cue */}
           <div
+            ref={heroCueRef}
             className="pointer-events-none absolute right-6 bottom-5 left-6 z-10 flex items-end justify-between text-[10px] font-semibold tracking-[0.26em] text-zinc-400/85 uppercase sm:right-10 sm:left-10"
-            style={{ opacity: Math.max(0, 1 - heroProgress * 3) }}
           >
             <span className="hidden sm:inline">Córdoba · Argentina</span>
 
@@ -302,7 +366,6 @@ export const Storefront: React.FC<StorefrontProps> = ({
               const activeColor = product.colors[colorIdx] || product.colors[0];
               const frontSrc = activeColor.frontImage || product.image;
               const backSrc = activeColor.backImage || product.backImage;
-              const tilt = cardTilt[product.id] || { rx: 0, ry: 0, mx: 50, my: 50 };
 
               return (
                 <article
@@ -313,46 +376,35 @@ export const Storefront: React.FC<StorefrontProps> = ({
                   <div
                     onClick={() => onInspectProduct(product)}
                     onMouseMove={(e) => {
-                      const r = e.currentTarget.getBoundingClientRect();
+                      const el = e.currentTarget;
+                      const r = el.getBoundingClientRect();
                       const nx = (e.clientX - r.left) / r.width;
                       const ny = (e.clientY - r.top) / r.height;
-                      setCardTilt((prev) => ({
-                        ...prev,
-                        [product.id]: {
-                          rx: (0.5 - ny) * 5.5,
-                          ry: (nx - 0.5) * 5.5,
-                          mx: Math.round(nx * 100),
-                          my: Math.round(ny * 100),
-                        },
-                      }));
+                      el.style.transform = `perspective(900px) rotateX(${((0.5 - ny) * 5).toFixed(2)}deg) rotateY(${((nx - 0.5) * 5).toFixed(2)}deg)`;
+                      el.style.setProperty('--mx', `${Math.round(nx * 100)}%`);
+                      el.style.setProperty('--my', `${Math.round(ny * 100)}%`);
                     }}
-                    onMouseLeave={() =>
-                      setCardTilt((prev) => ({
-                        ...prev,
-                        [product.id]: { rx: 0, ry: 0, mx: 50, my: 50 },
-                      }))
-                    }
-                    style={
-                      {
-                        background: 'var(--garment-stage-bg)',
-                        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                        '--mx': `${tilt.mx}%`,
-                        '--my': `${tilt.my}%`,
-                      } as React.CSSProperties
-                    }
-                    className="dtx-spotlight-card relative flex aspect-[4/5] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] p-8 transition-all duration-300 ease-out group-hover:border-[#1BB3F5]/60 group-hover:shadow-2xl"
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+                    }}
+                    style={{ background: 'var(--garment-stage-bg)' }}
+                    className="dtx-spotlight-card relative flex aspect-[4/5] cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] p-8 transition-[transform,border-color,box-shadow] duration-300 ease-out will-change-transform group-hover:border-[#1BB3F5]/60 group-hover:shadow-2xl"
                   >
                     {/* Front Image (Crisp logo-preserving colorway PNG) */}
                     <img
                       src={frontSrc}
                       alt={`${product.name} ${activeColor.name}`}
-                      className="relative z-10 max-h-[84%] w-auto object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.48)] transition duration-500 group-hover:scale-105 group-hover:opacity-0"
+                      loading="lazy"
+                      decoding="async"
+                      className="relative z-10 max-h-[84%] w-auto object-contain drop-shadow-[0_18px_24px_rgba(0,0,0,0.42)] transition duration-500 group-hover:scale-105 group-hover:opacity-0"
                     />
                     {/* Back Image Crossfade on Hover */}
                     <img
                       src={backSrc}
                       alt={`${product.name} espalda ${activeColor.name}`}
-                      className="absolute z-10 max-h-[84%] w-auto object-contain opacity-0 drop-shadow-[0_22px_32px_rgba(0,0,0,0.48)] transition duration-500 group-hover:scale-105 group-hover:opacity-100"
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute z-10 max-h-[84%] w-auto object-contain opacity-0 drop-shadow-[0_18px_24px_rgba(0,0,0,0.42)] transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                     />
 
                     <button

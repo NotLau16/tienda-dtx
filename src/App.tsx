@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import {
   CartItem,
@@ -15,11 +15,16 @@ import {
 } from './data/initialData';
 import { Navbar } from './components/Navbar';
 import { Storefront } from './components/Storefront';
-import { AdminPanel } from './components/AdminPanel';
 import { Product3DModal } from './components/Product3DModal';
-import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { CinematicIntro } from './components/CinematicIntro';
 import { CartFlyOverlay, FlyingCartItem } from './components/CartFlyOverlay';
+
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const CartCheckoutDrawer = lazy(() =>
+  import('./components/CartCheckoutDrawer').then((m) => ({ default: m.CartCheckoutDrawer }))
+);
 
 const STORAGE_KEYS = {
   products: 'dtx_proto_products_v3',
@@ -327,21 +332,29 @@ export function App() {
           }}
         />
       ) : (
-        <AdminPanel
-          products={products}
-          orders={orders}
-          shippingConfig={shippingConfig}
-          onUpdateStock={handleUpdateStock}
-          onUpdatePrice={handleUpdatePrice}
-          onAddProduct={handleAddProduct}
-          onUpdateOrderStatus={handleUpdateOrderStatus}
-          onUpdateShippingConfig={setShippingConfig}
-          onResetDemo={handleResetDemo}
-          onGoToStore={() => {
-            setViewMode('store');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-        />
+        <Suspense
+          fallback={
+            <div className="flex min-h-[60vh] items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1BB3F5] border-t-transparent" />
+            </div>
+          }
+        >
+          <AdminPanel
+            products={products}
+            orders={orders}
+            shippingConfig={shippingConfig}
+            onUpdateStock={handleUpdateStock}
+            onUpdatePrice={handleUpdatePrice}
+            onAddProduct={handleAddProduct}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onUpdateShippingConfig={setShippingConfig}
+            onResetDemo={handleResetDemo}
+            onGoToStore={() => {
+              setViewMode('store');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </Suspense>
       )}
 
       <Product3DModal
@@ -350,20 +363,24 @@ export function App() {
         onAddToCart={handleAddToCart}
       />
 
-      <CartCheckoutDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        cart={cart}
-        products={products}
-        shippingConfig={shippingConfig}
-        onUpdateQty={handleUpdateCartQty}
-        onRemoveItem={handleRemoveCartItem}
-        onCompleteOrder={handleCompleteOrder}
-        onGoToAdmin={() => {
-          setViewMode('admin');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      {cartOpen && (
+        <Suspense fallback={null}>
+          <CartCheckoutDrawer
+            open={cartOpen}
+            onClose={() => setCartOpen(false)}
+            cart={cart}
+            products={products}
+            shippingConfig={shippingConfig}
+            onUpdateQty={handleUpdateCartQty}
+            onRemoveItem={handleRemoveCartItem}
+            onCompleteOrder={handleCompleteOrder}
+            onGoToAdmin={() => {
+              setViewMode('admin');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </Suspense>
+      )}
 
       <CartFlyOverlay items={flyingItems} />
 

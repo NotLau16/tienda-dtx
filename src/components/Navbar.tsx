@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShoppingBag, LayoutDashboard, Store, Sun, Moon, Menu, X } from 'lucide-react';
 
 interface NavbarProps {
@@ -21,25 +21,36 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleTheme,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight > 0) {
-        setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100)));
+      if (docHeight > 0 && progressBarRef.current) {
+        const ratio = Math.min(1, Math.max(0, window.scrollY / docHeight));
+        progressBarRef.current.style.transform = `scaleX(${ratio})`;
       }
     };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/85 backdrop-blur-xl transition-colors duration-300">
+    <header className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/88 backdrop-blur-md transition-colors duration-300">
       <div className="h-[2px] w-full bg-transparent">
         <div
-          className="h-full bg-[#1BB3F5] transition-[width] duration-150 ease-out"
-          style={{ width: `${scrollProgress}%` }}
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-[#1BB3F5] will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 

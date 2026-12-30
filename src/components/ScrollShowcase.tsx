@@ -63,8 +63,9 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
   onAddToCart,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const watermarkRef = useRef<HTMLDivElement | null>(null);
+  const progressFillRef = useRef<HTMLDivElement | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [stageMode, setStageMode] = useState<'3d' | 'photo'>('3d');
   const [showBack, setShowBack] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -73,8 +74,11 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
   const [sizeSelection, setSizeSelection] = useState<ProductSize>('M');
   const [addedFeedback, setAddedFeedback] = useState(false);
 
+  // Zero-re-render 60FPS scroll choreography (only updates React state when Act 01/02/03 actually switches!)
   useEffect(() => {
-    const onScroll = () => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -83,20 +87,35 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
       if (scrollable <= 0) return;
 
       const progress = Math.min(1, Math.max(0, (stickyOffset - rect.top) / scrollable));
-      setScrollProgress(progress);
+
+      if (watermarkRef.current) {
+        const shift = (progress - 0.5) * -180;
+        watermarkRef.current.style.transform = `translate3d(${shift.toFixed(1)}px, -50%, 0)`;
+      }
+      if (progressFillRef.current) {
+        progressFillRef.current.style.transform = `scaleX(${Math.max(0.08, progress).toFixed(3)})`;
+      }
 
       const nextIdx = progress < 0.34 ? 0 : progress < 0.68 ? 1 : 2;
       setActiveIdx((prev) => {
         if (prev !== nextIdx) {
           setZoomed(false);
+          return nextIdx;
         }
-        return nextIdx;
+        return prev;
       });
     };
 
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const jumpToAct = (idx: number) => {
@@ -120,9 +139,6 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
   const activeColor = activeProduct.colors[colorIdx] || activeProduct.colors[0];
   const currentStock = activeProduct.stock[sizeSelection] ?? 0;
 
-  const watermarkShift = (scrollProgress - 0.5) * -180;
-  const localScale = 0.96 + Math.sin(scrollProgress * Math.PI * 3) * 0.03;
-
   const handleAdd = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (currentStock <= 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -143,9 +159,10 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
       <div className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col justify-center overflow-x-clip py-3 lg:py-0">
         {/* Giant Kinetic Scroll Watermark */}
         <div
+          ref={watermarkRef}
           aria-hidden="true"
-          style={{ transform: `translate3d(${watermarkShift}px, -50%, 0)` }}
-          className="pointer-events-none absolute top-1/2 left-0 w-full select-none whitespace-nowrap text-center font-display text-[18vw] font-bold tracking-tighter text-[var(--text-primary)] opacity-[0.035] transition-transform duration-150 ease-out"
+          style={{ transform: 'translate3d(90px, -50%, 0)' }}
+          className="pointer-events-none absolute top-1/2 left-0 w-full select-none whitespace-nowrap text-center font-display text-[18vw] font-bold tracking-tighter text-[var(--text-primary)] opacity-[0.035] will-change-transform"
         >
           {activeAct.watermark} · DTX · {activeAct.watermark}
         </div>
@@ -188,8 +205,9 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
               </span>
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--bg-elevated)] md:w-28 md:flex-none">
                 <div
-                  className="h-full rounded-full bg-[#1BB3F5] transition-all duration-150"
-                  style={{ width: `${Math.max(8, scrollProgress * 100)}%` }}
+                  ref={progressFillRef}
+                  className="h-full w-full origin-left rounded-full bg-[#1BB3F5] will-change-transform"
+                  style={{ transform: 'scaleX(0.08)' }}
                 />
               </div>
             </div>
@@ -272,7 +290,7 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
                             transform: isCurrent
                               ? zoomed
                                 ? 'scale(2.3)'
-                                : `scale(${localScale})`
+                                : 'scale(1)'
                               : idx < activeIdx
                               ? 'translateY(-28px) scale(0.92)'
                               : 'translateY(28px) scale(0.92)',

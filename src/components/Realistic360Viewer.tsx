@@ -103,12 +103,13 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
       alpha: true,
       powerPreference: 'high-performance',
     });
+    const isCoarsePointer = window.matchMedia?.('(pointer: coarse)').matches;
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCoarsePointer ? 1.5 : 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Floor shadow is already handled by lightweight pre-baked shadowPlane — avoids expensive per-frame shadowMap pass!
+    renderer.shadowMap.enabled = false;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -146,7 +147,6 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
 
     const keyLight = new THREE.DirectionalLight('#ffffff', 1.75);
     keyLight.position.set(2.8, 3.6, 4.2);
-    keyLight.castShadow = true;
     scene.add(keyLight);
 
     const fillLight = new THREE.DirectionalLight('#dce8f8', 0.85);
@@ -201,6 +201,7 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
     scene.add(shadowPlane);
 
     let animId = 0;
+    let isVisible = true;
     let prevAzimuth = controls.getAzimuthalAngle();
     let swayAngle = 0;
 
@@ -209,6 +210,10 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
       t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
     const animate = () => {
+      if (!isVisible) {
+        animId = 0;
+        return;
+      }
       animId = requestAnimationFrame(animate);
 
       if (targetAzimuthRef.current !== null) {
@@ -303,6 +308,18 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
     };
     animate();
 
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries[0]?.isIntersecting ?? true;
+        isVisible = visible;
+        if (visible && !animId) {
+          animate();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    intersectionObserver.observe(container);
+
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = entry.contentRect.width;
@@ -317,7 +334,9 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
     resizeObserver.observe(container);
 
     return () => {
-      cancelAnimationFrame(animId);
+      isVisible = false;
+      if (animId) cancelAnimationFrame(animId);
+      intersectionObserver.disconnect();
       resizeObserver.disconnect();
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
@@ -528,9 +547,7 @@ export const Realistic360Viewer: React.FC<Realistic360ViewerProps> = ({
 
       <div
         ref={containerRef}
-        className={`h-full w-full cursor-ew-resize transition-[filter] duration-300 ${
-          transitioning ? 'blur-[1.5px]' : 'blur-0'
-        }`}
+        className="h-full w-full cursor-ew-resize"
         aria-label="Prenda 3D simulada en percha"
       />
 
