@@ -430,10 +430,6 @@ export const FoundersCarousel: React.FC<FoundersCarouselProps> = ({
               {activeFounder.bio}
             </p>
 
-            <blockquote className="mt-6 border-l-2 border-[#1BB3F5] pl-5 text-base leading-relaxed font-medium text-[var(--text-primary)] italic sm:text-lg">
-              “{activeFounder.quote}”
-            </blockquote>
-
             <div className="mt-7 grid grid-cols-2 gap-4 border-y border-[var(--border-subtle)] py-5">
               <div>
                 <div className="text-[11px] font-medium text-[var(--text-muted)] uppercase">

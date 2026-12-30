@@ -46,6 +46,18 @@ export const Product3DModal: React.FC<Product3DModalProps> = ({
     }
   }, [product]);
 
+  useEffect(() => {
+    if (!product) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [product]);
+
   if (!product) return null;
 
   const activeColor = product.colors[colorIdx] || product.colors[0];
@@ -68,11 +80,11 @@ export const Product3DModal: React.FC<Product3DModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] shadow-2xl"
+        className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-card)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -270,10 +282,6 @@ export const Product3DModal: React.FC<Product3DModalProps> = ({
                   </div>
                 )}
               </div>
-
-              <p className="mt-5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {product.description}
-              </p>
             </div>
 
             <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
