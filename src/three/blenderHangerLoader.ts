@@ -89,6 +89,130 @@ function createDtxDecalTexture(includeWordmark = true): THREE.CanvasTexture {
  * Calibrates fabric dye for PBR lighting so dark colors (Negro Obsidian, dark slate)
  * stay richly readable with visible folds & rim contrast instead of turning into a black void.
  */
+/**
+ * Generates a crisp grayscale-multiplied technical compression pattern for Remera Comprex:
+ * - Darker micro-perforated lateral side panels (V-taper athletic sculpting)
+ * - Diagonal flatlock double-needle raglan seams from collar to underarm
+ * - Subtle athletic rib contour seams along torso & bottom hem
+ * Because it is a luminance map multiplied by material.color, it adapts seamlessly to ALL colorways!
+ */
+function createComprexPatternTexture(): THREE.CanvasTexture {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Pure white base = 100% original fabric dye color
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  // Helper: map UV (u in [0..1], v in [0..1] where v=0 is bottom hem, v=1 is top) to canvas coords
+  const px = (u: number) => u * size;
+  const py = (v: number) => (1 - v) * size;
+
+  // 1. Darker contoured lateral compression mesh panels (left & right rib/waist)
+  const drawSidePanel = (isRight: boolean) => {
+    ctx.save();
+    ctx.beginPath();
+    if (!isRight) {
+      ctx.moveTo(px(0.14), py(0.0));
+      ctx.lineTo(px(0.305), py(0.0));
+      ctx.quadraticCurveTo(px(0.345), py(0.36), px(0.285), py(0.68));
+      ctx.lineTo(px(0.14), py(0.68));
+      ctx.closePath();
+    } else {
+      ctx.moveTo(px(0.86), py(0.0));
+      ctx.lineTo(px(0.695), py(0.0));
+      ctx.quadraticCurveTo(px(0.655), py(0.36), px(0.715), py(0.68));
+      ctx.lineTo(px(0.86), py(0.68));
+      ctx.closePath();
+    }
+    ctx.fillStyle = '#a2a7b0';
+    ctx.fill();
+
+    // Subtle micro-perforated technical mesh pattern inside side panels
+    ctx.clip();
+    ctx.fillStyle = '#808691';
+    for (let y = 0; y < size; y += 10) {
+      const offset = (y / 10) % 2 === 0 ? 0 : 5;
+      for (let x = offset; x < size; x += 10) {
+        ctx.fillRect(x, y, 2.5, 2.5);
+      }
+    }
+    ctx.restore();
+  };
+
+  drawSidePanel(false);
+  drawSidePanel(true);
+
+  // 2. Sculpted tonal flatlock double-needle seams along side-panel borders
+  const strokeFlatlock = (drawPath: () => void) => {
+    ctx.save();
+    ctx.strokeStyle = '#757b86';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    drawPath();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d4dae4';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    drawPath();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // Left & right sculpted rib/waist contour seams
+  strokeFlatlock(() => {
+    ctx.beginPath();
+    ctx.moveTo(px(0.305), py(0.0));
+    ctx.quadraticCurveTo(px(0.345), py(0.36), px(0.285), py(0.68));
+  });
+  strokeFlatlock(() => {
+    ctx.beginPath();
+    ctx.moveTo(px(0.695), py(0.0));
+    ctx.quadraticCurveTo(px(0.655), py(0.36), px(0.715), py(0.68));
+  });
+
+  // 3. Diagonal athletic raglan shoulder seams (collar -> armpit)
+  strokeFlatlock(() => {
+    ctx.beginPath();
+    ctx.moveTo(px(0.405), py(0.92));
+    ctx.quadraticCurveTo(px(0.335), py(0.80), px(0.255), py(0.65));
+  });
+  strokeFlatlock(() => {
+    ctx.beginPath();
+    ctx.moveTo(px(0.595), py(0.92));
+    ctx.quadraticCurveTo(px(0.665), py(0.80), px(0.745), py(0.65));
+  });
+
+  // 4. Subtle sculpted chest/ab compression contour lines (minimal, clean, athletic!)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(130, 138, 150, 0.45)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(px(0.33), py(0.63));
+  ctx.quadraticCurveTo(px(0.50), py(0.585), px(0.67), py(0.63));
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Darker compression ribbed hem accent band along bottom
+  ctx.fillStyle = '#bcc2cc';
+  ctx.fillRect(0, py(0.055), size, size - py(0.055));
+  strokeFlatlock(() => {
+    ctx.beginPath();
+    ctx.moveTo(0, py(0.055));
+    ctx.lineTo(size, py(0.055));
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.flipY = false;
+  return tex;
+}
+
 function toRichDyeColor(hex: string, isSeam = false): THREE.Color {
   const c = new THREE.Color(hex);
   const srgb = { r: 0, g: 0, b: 0 };
@@ -144,6 +268,12 @@ export function loadBlenderGarmentBundle(
         let mainGarmentMesh: THREE.Mesh | null = null;
         const disposables: Array<{ dispose: () => void }> = [];
 
+        const comprexPatternTex =
+          modelType === 'comprex' ? createComprexPatternTexture() : null;
+        if (comprexPatternTex) {
+          disposables.push(comprexPatternTex);
+        }
+
         root.traverse((child) => {
           if (child instanceof THREE.Mesh) {
             child.castShadow = true;
@@ -162,6 +292,10 @@ export function loadBlenderGarmentBundle(
                   }
                 } else if (m.name.includes('DTX_Fabric')) {
                   applyFabricFinish(m, toRichDyeColor(initialColorHex, false));
+                  if (comprexPatternTex) {
+                    m.map = comprexPatternTex;
+                    m.needsUpdate = true;
+                  }
                   if (!mainFabricMaterials.includes(m)) {
                     mainFabricMaterials.push(m);
                   }
