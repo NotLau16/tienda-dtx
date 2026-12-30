@@ -426,11 +426,7 @@ export const FoundersCarousel: React.FC<FoundersCarouselProps> = ({
               {activeFounder.name}
             </h3>
 
-            <p className="mt-4 text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              {activeFounder.bio}
-            </p>
-
-            <div className="mt-7 grid grid-cols-2 gap-4 border-y border-[var(--border-subtle)] py-5">
+            <div className="mt-6 grid grid-cols-2 gap-4 border-y border-[var(--border-subtle)] py-5">
               <div>
                 <div className="text-[11px] font-medium text-[var(--text-muted)] uppercase">
                   Referencia de calce
