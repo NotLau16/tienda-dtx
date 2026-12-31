@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye } from 'lucide-react';
-import { GenderCategory, Product, ProductSize, ShippingConfig } from '../types/store';
+import { Product, ProductSize, ShippingConfig } from '../types/store';
 import { formatARS } from '../data/initialData';
 import { ScrollShowcase } from './ScrollShowcase';
 import { FoundersCarousel } from './FoundersCarousel';
@@ -31,7 +31,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
   onAddToCart,
   onGoToAdmin,
 }) => {
-  const [genderFilter, setGenderFilter] = useState<'Todos' | GenderCategory>('Todos');
+  const [genderFilter, setGenderFilter] = useState<'Todos' | 'Hombre' | 'Mujer'>('Todos');
   const [cardColorSelection, setCardColorSelection] = useState<Record<string, number>>({});
 
   // Zero-re-render 60FPS DOM refs for Hero scroll & mouse choreography
@@ -113,7 +113,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
   }, [introRevealed]);
 
   const filteredCatalog = products.filter(
-    (p) => genderFilter === 'Todos' || p.category === genderFilter
+    (p) => genderFilter === 'Todos' || p.category === genderFilter || p.category === 'Unisex'
   );
 
   const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
@@ -296,7 +296,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
             </div>
 
             <div className="flex items-center gap-6">
-              {(['Todos', 'Hombre', 'Mujer', 'Unisex'] as const).map((cat) => (
+              {(['Todos', 'Hombre', 'Mujer'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
