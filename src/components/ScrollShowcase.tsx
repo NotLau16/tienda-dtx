@@ -154,7 +154,7 @@ export const ScrollShowcase: React.FC<ScrollShowcaseProps> = ({
     <section
       id="estudio-3d"
       ref={sectionRef}
-      className="relative h-[300vh] border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]"
+      className="relative h-[300vh] rounded-t-[28px] border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] sm:rounded-t-[38px]"
     >
       <div className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col justify-center overflow-x-clip py-3 lg:py-0">
         {/* Giant Kinetic Scroll Watermark */}

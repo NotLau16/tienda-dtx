@@ -267,51 +267,7 @@ export const Storefront: React.FC<StorefrontProps> = ({
           className="pointer-events-none absolute top-0 right-12 left-12 z-30 h-[2px] bg-gradient-to-r from-transparent via-[#1BB3F5]/80 to-transparent"
         />
 
-      {/* 2. DUAL COUNTER-MOVING TYPOGRAPHIC RIBBONS */}
-      <div className="overflow-hidden rounded-t-[28px] border-y border-[var(--border-subtle)] bg-[var(--bg-secondary)] sm:rounded-t-[38px]">
-        <div className="border-b border-[var(--border-subtle)] py-3">
-          <div className="animate-dtx-marquee flex items-center gap-12 font-display text-xs font-bold tracking-[0.24em] text-[var(--text-primary)] uppercase">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-12">
-                <span>REMERA SPORT</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>REMERA COMPREX</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>TOP FÉNIX</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>SHORT AERO PRO</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>CALZA FÉNIX</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>BUZO APEX</span>
-                <span className="text-[#1BB3F5]">/</span>
-                <span>MUSCULOSA TITAN</span>
-                <span className="text-[#1BB3F5]">/</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="py-2.5">
-          <div className="animate-dtx-marquee-reverse flex items-center gap-12 font-display text-[11px] font-medium tracking-[0.22em] text-[var(--text-muted)] uppercase">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-12">
-                <span>CÓRDOBA EN EL DÍA</span>
-                <span>—</span>
-                <span>ENVÍOS A TODO EL PAÍS</span>
-                <span>—</span>
-                <span>3 CUOTAS SIN INTERÉS</span>
-                <span>—</span>
-                <span>10% OFF TRANSFERENCIA</span>
-                <span>—</span>
-                <span>VISTA 3D EN PERCHA</span>
-                <span>—</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 3. STICKY SCROLL 3-ACT GARMENT SHOWCASE (En Percha 3D | En Maniquí 3D | Foto HD) */}
+      {/* 2. STICKY SCROLL 3-ACT GARMENT SHOWCASE */}
       <ScrollShowcase
         products={products}
         onInspectProduct={onInspectProduct}
