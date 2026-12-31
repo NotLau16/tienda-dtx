@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye } from 'lucide-react';
 import { Product, ProductSize, ShippingConfig } from '../types/store';
 import { formatARS } from '../data/initialData';
-import { ScrollShowcase } from './ScrollShowcase';
 import { FoundersCarousel } from './FoundersCarousel';
 import { ShippingCalculator } from './ShippingCalculator';
 import { useScrollReveal } from '../hooks/useScrollReveal';
@@ -224,17 +223,17 @@ export const Storefront: React.FC<StorefrontProps> = ({
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
                 <a
-                  href="#estudio-3d"
+                  href="#coleccion"
                   className="inline-flex items-center gap-2 rounded-full bg-[#1BB3F5] px-8 py-3.5 text-xs font-bold tracking-[0.15em] text-[#040508] uppercase shadow-[0_0_30px_rgba(27,179,245,0.35)] transition hover:bg-[#4ec8ff]"
                 >
-                  Descubrir el Drop
+                  Ver colección
                   <ArrowRight className="h-4 w-4" />
                 </a>
                 <a
-                  href="#coleccion"
+                  href="#socios"
                   className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/35 px-7 py-3.5 text-xs font-semibold tracking-[0.15em] text-white uppercase backdrop-blur-md transition hover:border-white/70 hover:bg-black/55"
                 >
-                  Ver catálogo
+                  Conocer socios
                 </a>
               </div>
             </div>
@@ -267,21 +266,13 @@ export const Storefront: React.FC<StorefrontProps> = ({
           className="pointer-events-none absolute top-0 right-12 left-12 z-30 h-[2px] bg-gradient-to-r from-transparent via-[#1BB3F5]/80 to-transparent"
         />
 
-      {/* 2. STICKY SCROLL 3-ACT GARMENT SHOWCASE */}
-      <ScrollShowcase
-        products={products}
-        onInspectProduct={onInspectProduct}
-        onAddToCart={onAddToCart}
-      />
-
-      {/* 4. 4 FOUNDERS / SOCIOS EDITORIAL CAROUSEL */}
-      <FoundersCarousel products={products} onInspectProduct={onInspectProduct} />
-
-      {/* 5. MAGNETIC SPOTLIGHT LOOKBOOK CATALOG (7 Distinct Garments, Swatch Color Picker Inside Each Card) */}
+      {/* 2. MAGNETIC SPOTLIGHT LOOKBOOK CATALOG (Directly after Hero!) */}
       <section
         id="coleccion"
         ref={catalogReveal.ref}
-        className={`relative py-24 sm:py-32 reveal-up ${catalogReveal.visible ? 'is-visible' : ''}`}
+        className={`relative rounded-t-[28px] border-b border-[var(--border-subtle)] py-20 sm:rounded-t-[38px] sm:py-28 reveal-up ${
+          catalogReveal.visible ? 'is-visible' : ''
+        }`}
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
@@ -422,7 +413,10 @@ export const Storefront: React.FC<StorefrontProps> = ({
         </div>
       </section>
 
-      {/* 6. SHIPPING CALCULATOR */}
+      {/* 3. 4 FOUNDERS / SOCIOS EDITORIAL CAROUSEL (Right below Catalog!) */}
+      <FoundersCarousel products={products} onInspectProduct={onInspectProduct} />
+
+      {/* 4. SHIPPING CALCULATOR */}
       <ShippingCalculator shippingConfig={shippingConfig} />
 
       {/* 8. FOOTER */}

@@ -75,22 +75,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         {viewMode === 'store' && (
           <nav className="hidden items-center gap-8 md:flex">
             <a
-              href="#estudio-3d"
+              href="#coleccion"
               className="text-xs font-semibold tracking-[0.14em] text-[var(--text-secondary)] uppercase transition hover:text-[var(--text-primary)]"
             >
-              Lanzamiento
+              Colección
             </a>
             <a
               href="#socios"
               className="text-xs font-semibold tracking-[0.14em] text-[var(--text-secondary)] uppercase transition hover:text-[var(--text-primary)]"
             >
               Socios
-            </a>
-            <a
-              href="#coleccion"
-              className="text-xs font-semibold tracking-[0.14em] text-[var(--text-secondary)] uppercase transition hover:text-[var(--text-primary)]"
-            >
-              Colección
             </a>
             <a
               href="#envios"
@@ -179,9 +173,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] px-5 py-4 md:hidden">
           <div className="flex flex-col gap-3">
             {[
-              ['#estudio-3d', 'Lanzamiento'],
-              ['#socios', 'Socios'],
               ['#coleccion', 'Colección'],
+              ['#socios', 'Socios'],
               ['#envios', 'Envíos'],
             ].map(([href, label]) => (
               <a
